@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curse Counter v2.2</title>
+    <style>
+        /* --- CORE STYLES & BACKGROUND --- */
+        body {
+            margin: 0;
+            padding: 20px 0;
+            min-height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            color: #ffffff;
+            
+            /* YOUR BLUEPRINT BACKGROUND */
+            background-image: url('https://cdn.pixabay.com/photo/2024/03/30/14/36/blueprint-8664842_1280.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 32, 96, 0.85); /* Dark blue tint */
+            z-index: -1;
+        }
+
+        /* --- DASHBOARD CONTAINER --- */
+        .dashboard {
+            width: 90%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(4px);
+            border: 2px solid #ffffff;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* --- TOTAL COUNTER --- */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px dashed #ffffff;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            font-weight: normal;
+        }
+
+        .total-number {
+            font-size: 4rem;
+            font-weight: bold;
+            margin: 10px 0 0 0;
+        }
+
+        /* --- GRID LAYOUT --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        /* --- INDIVIDUAL CARDS --- */
+        .card {
+            border: 1px solid #ffffff;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            transition: background 0.1s;
+        }
+
+        .person-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .name {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .count {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        /* --- BUTTON --- */
+        .action-btn {
+            background: transparent;
+            color: #ffffff;
+            border: 1px solid #ffffff;
+            width: 45px;
+            height: 45px;
+            font-size: 1.8rem;
+            font-family: 'Courier New', Courier, monospace;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background: #ffffff;
+            color: #000000;
+        }
+
+        .action-btn:active {
+            transform: scale(0.90);
+        }
+
+        /* --- AUDIT LOG --- */
+        .log-container {
+            border-top: 2px dashed #ffffff;
+            padding-top: 20px;
+        }
+
+        .log-container h2 {
+            font-size: 1.2rem;
+            margin: 0 0 10px 0;
+            letter-spacing: 1px;
+            font-weight: normal;
+        }
+
+        .log-box {
+            border: 1px solid #ffffff;
+            background: rgba(0, 0, 0, 0.4);
+            height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            font-size: 0.9rem;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            border-bottom: 1px dotted rgba(255,255,255,0.3);
+            padding-bottom: 3px;
+        }
+
+        .log-time {
+            color: #aaaaaa;
+            margin-right: 10px;
+        }
+
+        .log-action-add {
+            color: #44ff44; /* Green text for adding */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+
+    <div class="dashboard">
+        <div class="header">
+            <h1>TOTAL CURSES</h1>
+            <div class="total-number" id="grand-total">0</div>
+        </div>
+        
+        <div class="grid" id="counters-grid">
+            </div>
+
+        <div class="log-container">
+            <h2>CURSE HISTORY</h2>
+            <div class="log-box" id="history-log">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const squad = [
+            { name: "Mharc", count: 22 },
+            { name: "Niko", count: 6 },
+            { name: "Dharvin", count: 12 },
+            { name: "Sao", count: 8 },
+            { name: "Bong", count: 20 },
+            { name: "Eunice", count: 4 },
+            { name: "Tricia", count: 11 },
+            { name: "Lance", count: 5 }
+        ];
+
+        const logHistory = [];
+
+        // --- ELEMENTS ---
+        const gridElement = document.getElementById('counters-grid');
+        const grandTotalElement = document.getElementById('grand-total');
+        const logElement = document.getElementById('history-log');
+
+        // --- FUNCTIONS ---
+        function updateTotal() {
+            const total = squad.reduce((sum, person) => sum + person.count, 0);
+            grandTotalElement.textContent = total;
+        }
+
+        function recordIncident(name) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour12: false }); 
+            
+            logHistory.unshift({
+                time: timeString,
+                name: name
+            });
+
+            renderLog();
+        }
+
+        function addCurse(index) {
+            squad[index].count++;
+            recordIncident(squad[index].name);
+            renderGrid();
+        }
+
+        function renderLog() {
+            logElement.innerHTML = ''; 
+
+            if (logHistory.length === 0) {
+                logElement.innerHTML = '<div style="color: #666; text-align: center; margin-top: 50px;">NO HISTORY RECORDED YET</div>';
+                return;
+            }
+
+            logHistory.forEach(entry => {
+                const logItem = document.createElement('div');
+                logItem.className = 'log-entry';
+                
+                logItem.innerHTML = `
+                    <span class="log-time">[${entry.time}]</span> 
+                    <strong>${entry.name}</strong> 
+                    <span class="log-action-add">[+1]</span>
+                `;
+                
+                logElement.appendChild(logItem);
+            });
+        }
+
+        function renderGrid() {
+            gridElement.innerHTML = ''; 
+            
+            squad.forEach((person, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                
+                card.innerHTML = `
+                    <div class="person-info">
+                        <span class="name">${person.name}</span>
+                        <span class="count">${person.count}</span>
+                    </div>
+                    <button class="action-btn" onclick="addCurse(${index})">+</button>
+                `;
+                
+                gridElement.appendChild(card);
+            });
+            
+            updateTotal();
+        }
+
+        // --- INITIALIZATION ---
+        renderGrid();
+        renderLog();
+    </script>
+</body>
+</html>
